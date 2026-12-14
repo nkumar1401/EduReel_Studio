@@ -1,0 +1,211 @@
+export interface Env {
+  STATE: KVNamespace;
+  TELEGRAM_BOT_TOKEN: string;
+  TELEGRAM_WEBHOOK_SECRET: string;
+  GITHUB_TOKEN: string;
+  GITHUB_REPO: string;
+  GITHUB_WORKFLOW_FILE: string;
+  GITHUB_REF: string;
+  ALLOWED_CHAT_ID?: string;
+}
+
+interface ReelSession {
+  jsonFileId: string;
+  title: string;
+  sceneCount: number;
+  voiceFileIds: string[];
+}
+
+interface TelegramUpdate {
+  message?: {
+    chat: { id: number };
+    text?: string;
+    document?: { file_id: string; file_name?: string };
+    voice?: { file_id: string; duration?: number };
+    audio?: { file_id: string; duration?: number };
+  };
+}
+
+async function sendTelegramMessage(env: Env, chatId: number, text: string): Promise<void> {
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text }),
+  });
+}
+
+async function fetchTelegramJson(env: Env, fileId: string): Promise<{ title: string; sceneCount: number }> {
+  const fileRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
+  const fileJson = (await fileRes.json()) as { ok: boolean; result?: { file_path: string } };
+  if (!fileJson.ok || !fileJson.result) {
+    throw new Error("Failed to get JSON file path from Telegram");
+  }
+  const contentRes = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${fileJson.result.file_path}`);
+  const reel = (await contentRes.json()) as { project?: { title?: string }; scenes?: unknown[] };
+  return {
+    title: reel.project?.title ?? "EduReel",
+    sceneCount: Array.isArray(reel.scenes) ? reel.scenes.length : 0,
+  };
+}
+
+async function dispatchGitHubRender(
+  env: Env,
+  inputs: { mode: "preview" | "final"; chat_id: string; json_file_id: string; voice_file_ids?: string }
+): Promise<void> {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.GITHUB_WORKFLOW_FILE}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "EduReel-Mobile-Bridge",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      ref: env.GITHUB_REF || "main",
+      inputs: {
+        mode: inputs.mode,
+        chat_id: inputs.chat_id,
+        json_file_id: inputs.json_file_id,
+        voice_file_ids: inputs.voice_file_ids ?? "[]",
+      },
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`GitHub dispatch failed (${res.status}): ${errText}`);
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method !== "POST") {
+      return new Response("EduReel Mobile Bridge is running.", { status: 200 });
+    }
+
+    const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+    if (env.TELEGRAM_WEBHOOK_SECRET && secret !== env.TELEGRAM_WEBHOOK_SECRET) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    const update = (await request.json()) as TelegramUpdate;
+    const msg = update.message;
+    if (!msg) return new Response("OK", { status: 200 });
+
+    const chatId = msg.chat.id;
+    if (env.ALLOWED_CHAT_ID && String(chatId) !== env.ALLOWED_CHAT_ID) {
+      console.log(JSON.stringify({ event: "blocked_chat", chatId }));
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    const stateKey = `session:${chatId}`;
+    const text = (msg.text || "").trim();
+
+    try {
+      if (text === "/start" || text === "/help") {
+        await sendTelegramMessage(
+          env,
+          chatId,
+          "🎬 EduReel Studio Mobile Bridge\n\n1️⃣ Send a Reel .json file to render your Silent Preview.\n2️⃣ Reply with one voice note per scene.\n3️⃣ Receive your Final Synced Reel MP4 right here!\n\nCommands: /render (build early) | /reset (clear session)"
+        );
+        return new Response("OK");
+      }
+
+      if (text === "/reset") {
+        await env.STATE.delete(stateKey);
+        await sendTelegramMessage(env, chatId, "🔄 Session cleared. Send a new .json file anytime!");
+        return new Response("OK");
+      }
+
+      if (msg.document) {
+        if (!msg.document.file_name?.endsWith(".json")) {
+          await sendTelegramMessage(env, chatId, "⚠️ Please send a .json Reel file.");
+          return new Response("OK");
+        }
+        const meta = await fetchTelegramJson(env, msg.document.file_id);
+        if (meta.sceneCount === 0) {
+          await sendTelegramMessage(env, chatId, "⚠️ That JSON has no scenes.");
+          return new Response("OK");
+        }
+        const session: ReelSession = {
+          jsonFileId: msg.document.file_id,
+          title: meta.title,
+          sceneCount: meta.sceneCount,
+          voiceFileIds: [],
+        };
+        await env.STATE.put(stateKey, JSON.stringify(session));
+        await dispatchGitHubRender(env, {
+          mode: "preview",
+          chat_id: String(chatId),
+          json_file_id: msg.document.file_id,
+        });
+        console.log(JSON.stringify({ event: "preview_dispatched", chatId, title: meta.title, scenes: meta.sceneCount }));
+        await sendTelegramMessage(
+          env,
+          chatId,
+          `🚀 Rendering Silent Preview for "${meta.title}" (${meta.sceneCount} scenes)... You'll receive the MP4 here in ~1-2 minutes.`
+        );
+        return new Response("OK");
+      }
+
+      const voice = msg.voice || msg.audio;
+      if (voice) {
+        const raw = await env.STATE.get(stateKey);
+        if (!raw) {
+          await sendTelegramMessage(env, chatId, "⚠️ No active Reel session. Send your .json file first!");
+          return new Response("OK");
+        }
+        const session = JSON.parse(raw) as ReelSession;
+        session.voiceFileIds.push(voice.file_id);
+        await env.STATE.put(stateKey, JSON.stringify(session));
+
+        const count = session.voiceFileIds.length;
+        if (count >= session.sceneCount) {
+          await dispatchGitHubRender(env, {
+            mode: "final",
+            chat_id: String(chatId),
+            json_file_id: session.jsonFileId,
+            voice_file_ids: JSON.stringify(session.voiceFileIds),
+          });
+          console.log(JSON.stringify({ event: "final_dispatched", chatId, title: session.title, voices: count }));
+          await sendTelegramMessage(
+            env,
+            chatId,
+            `🎉 All ${count}/${session.sceneCount} voiceovers received! Rendering your Final Synced Reel now...`
+          );
+        } else {
+          await sendTelegramMessage(
+            env,
+            chatId,
+            `🎙️ Saved Voiceover ${count}/${session.sceneCount}. Send Scene ${count + 1} next (or /render to build now).`
+          );
+        }
+        return new Response("OK");
+      }
+
+      if (text === "/render") {
+        const raw = await env.STATE.get(stateKey);
+        if (!raw) {
+          await sendTelegramMessage(env, chatId, "⚠️ No active Reel session. Send a .json file first!");
+          return new Response("OK");
+        }
+        const session = JSON.parse(raw) as ReelSession;
+        await dispatchGitHubRender(env, {
+          mode: "final",
+          chat_id: String(chatId),
+          json_file_id: session.jsonFileId,
+          voice_file_ids: JSON.stringify(session.voiceFileIds),
+        });
+        await sendTelegramMessage(env, chatId, "🚀 Rendering Final Synced Reel with your current voiceovers...");
+        return new Response("OK");
+      }
+
+      await sendTelegramMessage(env, chatId, "Send a .json Reel file to start, or /help for instructions.");
+      return new Response("OK");
+    } catch (err) {
+      console.error(JSON.stringify({ event: "worker_error", error: String(err) }));
+      await sendTelegramMessage(env, chatId, `❌ Error: ${String(err)}`);
+      return new Response("OK");
+    }
+  },
+};

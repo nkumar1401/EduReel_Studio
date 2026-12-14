@@ -1,0 +1,78 @@
+{
+  "project": {
+    "title": "How Were the Pyramids Built?",
+    "topic": "Ancient Egyptian pyramid construction",
+    "language_mode": "bilingual",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "font_path": "C:/Windows/Fonts/arial.ttf",
+    "hindi_font_path": "C:/Windows/Fonts/mangal.ttf",
+    "background": "#FAF8F1",
+    "ink": "#20252B",
+    "accent": "#D97706",
+    "duration_seconds": 60
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "duration": 8,
+      "heading_en": "A mystery in stone",
+      "heading_hi": "पत्थरों में छिपा रहस्य",
+      "body_en": "How did people build enormous pyramids without modern machines?",
+      "body_hi": "आधुनिक मशीनों के बिना इतने विशाल पिरामिड कैसे बनाए गए?",
+      "visual": "question",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_02",
+      "duration": 10,
+      "heading_en": "Start with limestone",
+      "heading_hi": "शुरुआत चूना-पत्थर से",
+      "body_en": "Workers cut and shaped large limestone blocks in nearby quarries.",
+      "body_hi": "मज़दूर पास की खदानों से चूना-पत्थर के बड़े-बड़े पत्थर काटते और आकार देते थे।",
+      "visual": "blocks",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_03",
+      "duration": 12,
+      "heading_en": "Move the heavy blocks",
+      "heading_hi": "भारी पत्थरों को पहुँचाना",
+      "body_en": "Evidence suggests teams moved stones on sledges. Water may have helped reduce friction on sand.",
+      "body_hi": "साक्ष्य बताते हैं कि लोग पत्थरों को स्लेज पर खींचते थे। रेत पर पानी डालने से घर्षण कम हो सकता था।",
+      "visual": "transport",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_04",
+      "duration": 12,
+      "heading_en": "Build in layers",
+      "heading_hi": "परत-दर-परत निर्माण",
+      "body_en": "The pyramid grew as stone courses were placed with careful planning and skilled labour.",
+      "body_hi": "योजना और कुशल श्रम की मदद से पत्थरों की परतें लगाकर पिरामिड बनाया गया।",
+      "visual": "pyramid",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_05",
+      "duration": 10,
+      "heading_en": "What do we know?",
+      "heading_hi": "हम क्या जानते हैं?",
+      "body_en": "Archaeology reveals organised workers, tools, transport systems and construction communities.",
+      "body_hi": "पुरातत्व से संगठित श्रमिकों, औज़ारों, परिवहन प्रणालियों और निर्माण समुदायों के प्रमाण मिलते हैं।",
+      "visual": "facts",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_06",
+      "duration": 8,
+      "heading_en": "Engineering before engines",
+      "heading_hi": "मशीनों से पहले का इंजीनियरिंग कौशल",
+      "body_en": "The pyramids remind us what planning, teamwork and engineering can achieve.",
+      "body_hi": "पिरामिड बताते हैं कि योजना, टीमवर्क और इंजीनियरिंग से क्या हासिल किया जा सकता है।",
+      "visual": "closing",
+      "audio_file": ""
+    }
+  ]
+}

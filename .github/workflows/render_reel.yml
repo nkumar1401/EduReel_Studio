@@ -1,0 +1,75 @@
+name: Render EduReel for Mobile
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Render pass: preview (Silent Preview) or final (Final Synced Reel)"
+        required: true
+        default: "preview"
+        type: choice
+        options:
+          - preview
+          - final
+      chat_id:
+        description: "Telegram chat_id to deliver the rendered MP4"
+        required: true
+        type: string
+      json_file_id:
+        description: "Telegram file_id of the uploaded Reel JSON (optional if json_path is set)"
+        required: false
+        default: ""
+        type: string
+      json_path:
+        description: "Repo-relative path to fallback JSON"
+        required: false
+        default: "content/earth_rotation.json"
+        type: string
+      voice_file_ids:
+        description: "JSON array of Telegram voice file_ids (for final mode)"
+        required: false
+        default: "[]"
+        type: string
+      language:
+        description: "Render language"
+        required: false
+        default: "bilingual"
+        type: choice
+        options:
+          - bilingual
+          - en
+          - hi
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and Devanagari fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Render Reel and deliver to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python src/edureel/telegram_job.py \
+            --mode "${{ inputs.mode }}" \
+            --chat-id "${{ inputs.chat_id }}" \
+            --json-file-id "${{ inputs.json_file_id }}" \
+            --json-path "${{ inputs.json_path }}" \
+            --voice-file-ids '${{ inputs.voice_file_ids }}' \
+            --language "${{ inputs.language }}"

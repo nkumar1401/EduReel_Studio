@@ -1,0 +1,93 @@
+{
+  "project": {
+    "title": "Why Does the Earth Rotate?",
+    "topic": "Earth's rotation and conservation of angular momentum",
+    "language_mode": "bilingual",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "font_path": "C:/Windows/Fonts/segoeui.ttf",
+    "hindi_font_path": "C:/Windows/Fonts/Nirmala.ttf",
+    "background": "#070B19",
+    "ink": "#F8FAFC",
+    "accent": "#38BDF8",
+    "ui_sfx": true,
+    "duration_seconds": 60
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "duration": 8,
+      "heading_en": "Why does Earth spin?",
+      "heading_hi": "पृथ्वी क्यों घूमती है?",
+      "body_en": "Earth spins at over 1,600 km/h at the equator—yet we never feel it!",
+      "body_hi": "पृथ्वी भूमध्य रेखा पर 1,600 किमी/घंटा से घूमती है, फिर भी हमें महसूस नहीं होता!",
+      "visual": "earth_spin",
+      "stat_label": "EQUATOR SPEED",
+      "stat_target": 1670,
+      "stat_suffix": " km/h",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_02",
+      "duration": 10,
+      "heading_en": "Born from a spinning cloud",
+      "heading_hi": "घूमते बादल से जन्म",
+      "body_en": "4.5 billion years ago, gravity pulled a giant cloud of gas and dust inward.",
+      "body_hi": "4.5 अरब साल पहले, गुरुत्वाकर्षण ने गैस और धूल के विशाल बादल को अंदर खींचा।",
+      "visual": "nebula_cloud",
+      "stat_label": "SOLAR NEBULA",
+      "stat_value": "4.5 BILLION YRS AGO",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_03",
+      "duration": 11,
+      "heading_en": "Conservation of spin",
+      "heading_hi": "कोणीय संवेग का नियम",
+      "body_en": "Like an ice skater pulling in their arms, shrinking made the cloud spin faster.",
+      "body_hi": "जैसे स्केटर हाथ समेटकर तेज़ घूमता है, सिकुड़ने से बादल तेज़ घूमने लगा।",
+      "visual": "angular_momentum",
+      "stat_label": "PHYSICS LAW",
+      "stat_value": "L = I × ω (CONSERVED)",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_04",
+      "duration": 11,
+      "heading_en": "Why doesn't it stop?",
+      "heading_hi": "यह रुकती क्यों नहीं?",
+      "body_en": "Space is almost a vacuum, so there is no air friction to slow Earth down.",
+      "body_hi": "अंतरिक्ष लगभग निर्वात है, इसलिए पृथ्वी को धीमा करने वाला हवा का घर्षण नहीं है।",
+      "visual": "vacuum_space",
+      "stat_label": "SPACE ENVIRONMENT",
+      "stat_value": "0.00 AIR FRICTION",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_05",
+      "duration": 12,
+      "heading_en": "Day, night, and life",
+      "heading_hi": "दिन, रात और जीवन",
+      "body_en": "One rotation takes 24 hours, giving us day, night, and balanced temperatures.",
+      "body_hi": "एक चक्कर 24 घंटे में पूरा होता है, जिससे दिन, रात और संतुलित तापमान मिलता है।",
+      "visual": "day_night",
+      "stat_label": "ONE FULL SPIN",
+      "stat_target": 24,
+      "stat_suffix": " HOURS",
+      "audio_file": ""
+    },
+    {
+      "id": "scene_06",
+      "duration": 8,
+      "heading_en": "A 4.5-billion-year spin",
+      "heading_hi": "4.5 अरब साल से जारी गति",
+      "body_en": "Earth still carries the ancient momentum from the birth of our solar system.",
+      "body_hi": "पृथ्वी आज भी हमारे सौर मंडल के जन्म की प्राचीन गति को संजोए हुए है।",
+      "visual": "earth_spin",
+      "stat_label": "AXIAL TILT",
+      "stat_value": "23.5° STEADY SPIN",
+      "audio_file": ""
+    }
+  ]
+}

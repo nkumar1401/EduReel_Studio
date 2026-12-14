@@ -1,0 +1,9 @@
+Act as an educational fact-checking researcher.
+Topic: {{TOPIC}}
+Audience: general viewers, ages 13+
+Return:
+1. 5 verified key facts.
+2. What is well established vs debated/uncertain.
+3. 3 trustworthy sources with titles and URLs.
+4. Claims that should NOT be stated as facts.
+Do not invent citations. Clearly label uncertainty.

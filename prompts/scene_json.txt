@@ -1,0 +1,8 @@
+Convert the approved bilingual script into valid JSON for EduReel Studio.
+Return only JSON with keys: project, scenes.
+Each scene must contain:
+id, duration, heading_en, heading_hi, body_en, body_hi, visual.
+Allowed visual values: question, blocks, transport, pyramid, facts, closing, generic.
+Durations must add up to {{DURATION}} seconds.
+Keep each on-screen body concise (ideally under 22 words per language).
+Do not include markdown fences. Do not invent facts.

@@ -1,0 +1,14 @@
+Act as a concise educational short-video scriptwriter.
+Topic: {{TOPIC}}
+Target duration: {{DURATION}} seconds
+Audience: {{AUDIENCE}}
+Write one coherent bilingual script for a single video, not two separate videos.
+For each beat provide:
+- time range
+- English narration (natural spoken English)
+- Hindi narration (natural conversational Hindi in Devanagari, not word-for-word translation)
+- on-screen heading in both languages
+- one visual idea suitable for whiteboard/infographic animation
+- source/fact note for factual claims
+Structure: hook, explanation, example/story, takeaway, viewer question.
+Keep language simple. Avoid unsupported certainty. Aim for spoken pacing, not dense paragraphs.
