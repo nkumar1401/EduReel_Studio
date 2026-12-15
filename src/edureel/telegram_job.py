@@ -2,8 +2,8 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import subprocess
-import sys
 import urllib.request
 import uuid
 from pathlib import Path
@@ -33,16 +33,6 @@ def tg_download_file(token, file_id, dest_path):
 
 def tg_send_video(token, chat_id, video_path, caption=""):
     boundary = uuid.uuid4().hex
-    parts = []
-
-    def add_field(name, value):
-        parts.append(
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
-            f"{value}\r\n".encode("utf-8")
-        )
-
-    # Encode fields properly as bytes
     body = bytearray()
     for name, val in (("chat_id", str(chat_id)), ("caption", caption), ("supports_streaming", "true")):
         body.extend(f"--{boundary}\r\n".encode("utf-8"))
@@ -70,6 +60,74 @@ def tg_send_video(token, chat_id, video_path, caption=""):
     return res["result"]
 
 
+def get_audio_duration(audio_path):
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.check_output(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        return float(out) if out else None
+    except Exception:
+        return None
+
+
+def mux_cinematic_audio(raw_video, out_video, scenes, work_dir):
+    """Mix subtle cinematic ambient pad + scene transition UI SFX + creator voiceovers."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg not found")
+
+    total_dur = sum(float(s.get("duration", 6)) for s in scenes)
+    inputs = ["-i", str(raw_video)]
+    # Input 1: subtle warm cinematic ambient pulse bed (-26 dB)
+    inputs += [
+        "-f", "lavfi", "-t", str(total_dur),
+        "-i", "aevalsrc=0.025*sin(2*PI*110*t)*(0.6+0.4*sin(2*PI*0.5*t))+0.015*sin(2*PI*165*t):s=44100",
+    ]
+
+    filter_parts = ["[1:a]volume=0.8[bg]"]
+    mix_labels = ["[bg]"]
+    input_idx = 2
+    cursor_ms = 0
+
+    for i, scene in enumerate(scenes):
+        dur = float(scene.get("duration", 6))
+        # Subtle UI transition blip at scene start
+        inputs += [
+            "-f", "lavfi", "-t", "0.18",
+            "-i", "aevalsrc=0.07*sin(2*PI*(620+680*t)*t)*exp(-20*t):s=44100",
+        ]
+        lbl_sfx = f"[sfx{i}]"
+        filter_parts.append(f"[{input_idx}:a]adelay={cursor_ms}|{cursor_ms}{lbl_sfx}")
+        mix_labels.append(lbl_sfx)
+        input_idx += 1
+
+        audio = scene.get("audio_file", "")
+        audio_path = (ROOT / audio) if audio else None
+        if audio_path and audio_path.exists():
+            inputs += ["-i", str(audio_path)]
+            lbl_v = f"[v{i}]"
+            filter_parts.append(f"[{input_idx}:a]aresample=44100,adelay={cursor_ms}|{cursor_ms}{lbl_v}")
+            mix_labels.append(lbl_v)
+            input_idx += 1
+
+        cursor_ms += int(dur * 1000)
+
+    filter_parts.append(f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[aout]")
+    cmd = [
+        ffmpeg, "-y", *inputs,
+        "-filter_complex", ";".join(filter_parts),
+        "-map", "0:v:0", "-map", "[aout]",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
+        str(out_video),
+    ]
+    subprocess.run(cmd, check=True)
+
+
 def send_scene_prompts(token, chat_id, data):
     scenes = data.get("scenes", [])
     lines = [
@@ -89,7 +147,7 @@ def send_scene_prompts(token, chat_id, data):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Cloud render job for Telegram Mobile Bridge")
+    parser = argparse.ArgumentParser(description="Cloud 4K Remotion render job for Telegram Mobile Bridge")
     parser.add_argument("--mode", choices=["preview", "final"], required=True)
     parser.add_argument("--chat-id", required=True)
     parser.add_argument("--json-file-id", default="")
@@ -113,7 +171,11 @@ def main():
         input_json = ROOT / args.json_path
 
     data = json.loads(input_json.read_text(encoding="utf-8"))
-    title = data.get("project", {}).get("title", "EduReel")
+    data.setdefault("project", {})["language_mode"] = args.language
+    # Default to 4K vertical (2160x3840) unless explicitly overridden
+    data["project"].setdefault("width", 2160)
+    data["project"].setdefault("height", 3840)
+    title = data["project"].get("title", "EduReel")
 
     if args.mode == "final":
         voice_ids = json.loads(args.voice_file_ids)
@@ -125,27 +187,35 @@ def main():
             dest = audio_dir / f"voice_scene_{i + 1:02d}.ogg"
             tg_download_file(token, fid, dest)
             data["scenes"][i]["audio_file"] = dest.relative_to(ROOT).as_posix()
-        input_json.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            aud_dur = get_audio_duration(dest)
+            if aud_dur is not None:
+                data["scenes"][i]["duration"] = max(2.5, round(aud_dur + 0.4, 2))
 
-    out_mp4 = work_dir / ("silent_preview.mp4" if args.mode == "preview" else "final_synced_reel.mp4")
-    cmd = [
-        sys.executable,
-        str(ROOT / "src" / "edureel" / "cli.py"),
-        "render",
-        "--input", str(input_json),
-        "--output", str(out_mp4),
-        "--language", args.language,
-    ]
-    if args.mode == "final":
-        cmd.append("--sync-audio")
+    props_file = work_dir / "remotion_props.json"
+    props_file.write_text(json.dumps({"data": data}, ensure_ascii=False), encoding="utf-8")
 
-    subprocess.run(cmd, check=True)
+    raw_mp4 = work_dir / "remotion_raw.mp4"
+    out_mp4 = work_dir / ("silent_preview_4k.mp4" if args.mode == "preview" else "final_synced_reel_4k.mp4")
+
+    npx_cmd = "npx.cmd" if os.name == "nt" else "npx"
+    subprocess.run(
+        [
+            npx_cmd, "remotion", "render", "src/index.ts", "EduReel",
+            str(raw_mp4),
+            f"--props={props_file}",
+            "--crf=23",
+        ],
+        cwd=str(ROOT / "remotion"),
+        check=True,
+    )
+
+    mux_cinematic_audio(raw_mp4, out_mp4, data["scenes"], work_dir)
 
     if args.mode == "preview":
-        tg_send_video(token, args.chat_id, out_mp4, caption=f"🎬 Silent Preview: {title}")
+        tg_send_video(token, args.chat_id, out_mp4, caption=f"🎬 4K Silent Preview: {title}")
         send_scene_prompts(token, args.chat_id, data)
     else:
-        caption = f"✅ Final Synced Reel: {title}\nReady to download & upload from mobile! #Shorts #Science #EduReel"
+        caption = f"✅ 4K Final Synced Reel: {title}\nReady to download & upload from mobile! #Shorts #AI #EduReel"
         tg_send_video(token, args.chat_id, out_mp4, caption=caption)
 
 

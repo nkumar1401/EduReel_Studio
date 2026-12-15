@@ -5,4 +5,6 @@ output/
 assets/audio/generated/
 worker/node_modules/
 worker/.wrangler/
+remotion/node_modules/
+remotion/.remotion/
 .DS_Store
