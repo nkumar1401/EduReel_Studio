@@ -211,6 +211,19 @@ def main():
 
     mux_cinematic_audio(raw_mp4, out_mp4, data["scenes"], work_dir)
 
+    # Guard against Telegram Bot API 50 MB upload limit for 4K renders
+    if out_mp4.stat().st_size > 48 * 1024 * 1024:
+        compressed_mp4 = work_dir / f"compressed_{out_mp4.name}"
+        subprocess.run(
+            [
+                shutil.which("ffmpeg"), "-y", "-i", str(out_mp4),
+                "-c:v", "libx264", "-crf", "27", "-maxrate", "6M", "-bufsize", "12M",
+                "-c:a", "copy", str(compressed_mp4),
+            ],
+            check=True,
+        )
+        out_mp4 = compressed_mp4
+
     if args.mode == "preview":
         tg_send_video(token, args.chat_id, out_mp4, caption=f"🎬 4K Silent Preview: {title}")
         send_scene_prompts(token, args.chat_id, data)

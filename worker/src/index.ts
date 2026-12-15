@@ -49,6 +49,17 @@ async function fetchTelegramJson(env: Env, fileId: string): Promise<{ title: str
   };
 }
 
+function extractJsonObject(raw: string): string | null {
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) return null;
+  return cleaned.slice(start, end + 1);
+}
+
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let bin = "";
@@ -126,10 +137,11 @@ export default {
         return new Response("OK");
       }
 
-      if (text.startsWith("{")) {
+      const extractedJson = extractJsonObject(text);
+      if (extractedJson && !text.startsWith("/")) {
         let reel: { project?: { title?: string }; scenes?: unknown[] };
         try {
-          reel = JSON.parse(text);
+          reel = JSON.parse(extractedJson);
         } catch {
           await sendTelegramMessage(env, chatId, "⚠️ Invalid JSON pasted. Please check the JSON format and try again.");
           return new Response("OK");
@@ -140,7 +152,7 @@ export default {
           return new Response("OK");
         }
         const title = reel.project?.title ?? "EduReel";
-        const jsonB64 = toBase64Utf8(text);
+        const jsonB64 = toBase64Utf8(extractedJson);
         const session: ReelSession = {
           jsonB64,
           title,

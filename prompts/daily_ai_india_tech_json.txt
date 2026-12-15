@@ -12,7 +12,7 @@ Turn the pasted article, newspaper clipping, or personal thought into a sharp, a
 ---
 
 ## DYNAMIC STRUCTURE & STYLE RULES (SO EVERY VIDEO LOOKS DIFFERENT)
-1. **Return ONLY valid raw JSON** (no markdown fences, no commentary) so it can be pasted directly into `@Programmer_nirmal_bot` on Telegram.
+1. **Return ONLY valid raw JSON** (no markdown fences, no commentary, keep total output under **3,500 characters** so it fits in a single Telegram message) so it can be pasted directly into `@Programmer_nirmal_bot` on Telegram.
 2. **Pick a `theme` matching the story's mood** (do NOT use the same theme every time):
    - `"breaking_news"` — urgent global/Indian tech news (dark slate + Feroza + Coral Red)
    - `"deep_tech"` — technical/engineering explainer (cyber midnight + Feroza + Gold)
