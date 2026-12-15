@@ -25,7 +25,7 @@ Turn the pasted article, newspaper clipping, or personal thought into a sharp, a
    - `"hero_center"` — classic 3D/vector centerpiece + HUD callout
    - `"quote_focus"` — editorial quote/thought card with Feroza side bar (great for opinions & takeaways)
 5. **Match `visual` to each scene's content**:
-   - `"ai_brain"`, `"compute_chips"`, `"data_network"`, `"growth_chart"`, `"question"`, `"closing"`
+   - `"ai_brain"`, `"compute_chips"`, `"data_network"`, `"world_map"`, `"india_map"`, `"growth_chart"`, `"question"`, `"closing"`
    - Space/Earth topics: `"earth_spin"`, `"nebula_cloud"`, `"angular_momentum"`, `"vacuum_space"`, `"day_night"`
 6. **Keep text concise**: `body_en` and `body_hi` under **18 words** per scene; `heading_en` and `heading_hi` under **6 words**.
 7. **Every scene must include a HUD callout**: either `"stat_label"` + `"stat_value"`, OR `"stat_label"` + `"stat_target"` + `"stat_suffix"`.

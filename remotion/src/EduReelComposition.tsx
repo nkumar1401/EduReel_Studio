@@ -5,6 +5,43 @@ import { SceneVisual } from "./Visuals";
 
 const FONT_STACK = `"Segoe UI", "Nirmala UI", "Noto Sans Devanagari", "DejaVu Sans", sans-serif`;
 
+const KineticText: React.FC<{
+  text: string;
+  frame: number;
+  durationFrames: number;
+  accent: string;
+  baseColor: string;
+  fontSize: number;
+  lineHeight: number;
+  fontWeight?: number;
+}> = ({ text, frame, durationFrames, accent, baseColor, fontSize, lineHeight, fontWeight = 600 }) => {
+  const words = text.split(/\s+/).filter(Boolean);
+  const activeSpan = Math.max(1, durationFrames - 18);
+  const progress = Math.max(0, Math.min(1, (frame - 6) / activeSpan));
+  const activeIdx = Math.floor(progress * words.length);
+  return (
+    <div style={{ fontSize, lineHeight, fontWeight, display: "flex", flexWrap: "wrap", gap: `${fontSize * 0.28}px` }}>
+      {words.map((w, i) => {
+        const isCurrent = i === activeIdx;
+        const isPast = i < activeIdx;
+        return (
+          <span
+            key={i}
+            style={{
+              color: isCurrent ? accent : isPast ? "#FFFFFF" : baseColor,
+              textShadow: isCurrent ? `0 0 ${fontSize * 0.4}px ${accent}` : "none",
+              opacity: i <= activeIdx + 2 ? 1 : 0.72,
+              transition: "color 0.1s",
+            }}
+          >
+            {w}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
 const HudBrackets: React.FC<{ accent: string; s: number; enter: number }> = ({ accent, s, enter }) => {
   const spread = interpolate(enter, [0, 1], [36 * s, 0]);
   const arm = 28 * s;
@@ -147,10 +184,10 @@ const SceneView: React.FC<{
               <div style={{ fontSize: 54 * s, fontWeight: 800, lineHeight: 1.18 }}>{scene.heading_en}</div>
             )}
             {(lang === "en" || lang === "bilingual") && scene.body_en && (
-              <div style={{ fontSize: 38 * s, lineHeight: 1.38, color: "#E2E8F0" }}>{scene.body_en}</div>
+              <KineticText text={scene.body_en} frame={frame} durationFrames={durationFrames} accent={accent} baseColor="#CBD5E1" fontSize={38 * s} lineHeight={1.38} fontWeight={500} />
             )}
             {(lang === "hi" || lang === "bilingual") && (scene.body_hi || scene.heading_hi) && (
-              <div style={{ fontSize: 35 * s, lineHeight: 1.42, color: accent, fontWeight: 600 }}>{scene.body_hi || scene.heading_hi}</div>
+              <KineticText text={scene.body_hi || scene.heading_hi || ""} frame={frame} durationFrames={durationFrames} accent={secondary} baseColor={accent} fontSize={35 * s} lineHeight={1.42} fontWeight={600} />
             )}
           </div>
         </>
@@ -241,10 +278,10 @@ const SceneView: React.FC<{
             <div style={{ fontSize: 44 * s, fontWeight: 800, lineHeight: 1.18 }}>{scene.heading_en}</div>
           )}
           {(lang === "en" || lang === "bilingual") && scene.body_en && (
-            <div style={{ fontSize: 36 * s, lineHeight: 1.38, color: "#F1F5F9" }}>{scene.body_en}</div>
+            <KineticText text={scene.body_en} frame={frame} durationFrames={durationFrames} accent={accent} baseColor="#CBD5E1" fontSize={36 * s} lineHeight={1.38} fontWeight={500} />
           )}
           {(lang === "hi" || lang === "bilingual") && scene.body_hi && (
-            <div style={{ fontSize: 33 * s, lineHeight: 1.42, color: accent, fontWeight: 600 }}>{scene.body_hi}</div>
+            <KineticText text={scene.body_hi} frame={frame} durationFrames={durationFrames} accent={secondary} baseColor={accent} fontSize={33 * s} lineHeight={1.42} fontWeight={600} />
           )}
         </div>
       )}

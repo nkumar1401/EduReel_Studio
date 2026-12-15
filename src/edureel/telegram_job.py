@@ -96,10 +96,10 @@ def mux_cinematic_audio(raw_video, out_video, scenes, work_dir):
 
     for i, scene in enumerate(scenes):
         dur = float(scene.get("duration", 6))
-        # Subtle UI transition blip at scene start
+        # Cinematic transition: bass thud + crisp UI snap
         inputs += [
-            "-f", "lavfi", "-t", "0.18",
-            "-i", "aevalsrc=0.07*sin(2*PI*(620+680*t)*t)*exp(-20*t):s=44100",
+            "-f", "lavfi", "-t", "0.24",
+            "-i", "aevalsrc=(0.12*sin(2*PI*(65-28*t)*t)*exp(-14*t))+(0.06*sin(2*PI*(700+850*t)*t)*exp(-24*t)):s=44100",
         ]
         lbl_sfx = f"[sfx{i}]"
         filter_parts.append(f"[{input_idx}:a]adelay={cursor_ms}|{cursor_ms}{lbl_sfx}")
