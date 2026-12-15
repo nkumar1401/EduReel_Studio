@@ -486,11 +486,28 @@ def draw_hud_overlay(d, w, h, scale, accent_rgb, t, duration, scene, f_badge, f_
         d.text((bx1 + 18 * scale, by1 + 38 * scale), stat_value, font=f_stat, fill=(248, 250, 252, int(255 * c_prog)))
 
 
+THEME_PRESETS = {
+    "breaking_news": {"bg": "#0B0F19", "ink": "#F8FAFC", "accent": "#00D2D3", "secondary": "#F43F5E"},
+    "deep_tech": {"bg": "#050B14", "ink": "#F8FAFC", "accent": "#00D2D3", "secondary": "#FACC15"},
+    "india_growth": {"bg": "#081226", "ink": "#F8FAFC", "accent": "#00D2D3", "secondary": "#F59E0B"},
+    "thought_piece": {"bg": "#111318", "ink": "#F8FAFC", "accent": "#00D2D3", "secondary": "#5EEAD4"},
+}
+
+
+def resolve_palette(project):
+    preset = THEME_PRESETS.get(project.get("theme", ""), {})
+    bg = project.get("background") or preset.get("bg", "#070B19")
+    ink = project.get("ink") or preset.get("ink", "#F8FAFC")
+    # Feroza (#00D2D3) default signature brand accent
+    accent = project.get("accent") or preset.get("accent", "#00D2D3")
+    secondary = project.get("secondary") or preset.get("secondary", "#FACC15")
+    return hex_to_rgb(bg), hex_to_rgb(ink), hex_to_rgb(accent), hex_to_rgb(secondary)
+
+
 def render_frame(scene, idx, total_scenes, project, language, t, duration, global_progress, backdrop, stars, fonts):
     w, h = backdrop.size
     scale = w / 1080.0
-    accent_rgb = hex_to_rgb(project.get("accent", "#38BDF8"))
-    ink_rgb = hex_to_rgb(project.get("ink", "#F8FAFC"))
+    _, ink_rgb, accent_rgb, sec_rgb = resolve_palette(project)
 
     # Scene fade-in/out envelope
     fade_in = min(1.0, t / 0.35)
@@ -508,8 +525,9 @@ def render_frame(scene, idx, total_scenes, project, language, t, duration, globa
         d.ellipse((sx - sr, py - sr, sx + sr, py + sr), fill=(226, 232, 240, al))
 
     f_en, f_hi, f_body_en, f_body_hi, f_badge, f_footer, f_stat = fonts
+    layout = scene.get("layout", "hero_center")
 
-    # Top scene pill badge (dynamic category)
+    # Top scene pill badge (dynamic category + Feroza signature)
     category = str(scene.get("category") or project.get("category") or "TECH & SCIENCE").upper()
     pill_text = f"SCENE {idx + 1:02d} / {total_scenes:02d}  •  {category}"
     pb = d.textbbox((0, 0), pill_text, font=f_badge)
@@ -517,64 +535,142 @@ def render_frame(scene, idx, total_scenes, project, language, t, duration, globa
     d.rounded_rectangle(
         (90 * scale, 88 * scale, 90 * scale + pw, 144 * scale),
         radius=28 * scale,
-        fill=(15, 23, 42, int(200 * scene_alpha)),
-        outline=(*accent_rgb, int(190 * scene_alpha)),
+        fill=(15, 23, 42, int(205 * scene_alpha)),
+        outline=(*accent_rgb, int(210 * scene_alpha)),
         width=max(2, int(2.5 * scale)),
     )
     d.text((114 * scale, 100 * scale), pill_text, font=f_badge, fill=(*accent_rgb, int(255 * scene_alpha)))
 
-    # Heading entrance
     head_prog = ease_out_cubic(t / 0.50) * scene_alpha
     head_slide = (1.0 - ease_out_cubic(t / 0.50)) * 32 * scale
-    y = int(185 * scale + head_slide)
+    body_prog = ease_out_cubic((t - 0.18) / 0.50) * scene_alpha
+    body_slide = (1.0 - ease_out_cubic((t - 0.18) / 0.50)) * 28 * scale
 
     title_en = scene.get("heading_en", "")
     title_hi = scene.get("heading_hi", "")
-    if language in ("en", "bilingual"):
-        for line in wrap_text(d, title_en, f_en, int(w - 180 * scale)):
-            draw_text_with_shadow(d, (90 * scale, y), line, f_en, (*ink_rgb, int(255 * head_prog)))
-            y += int(76 * scale)
-    if language in ("hi", "bilingual"):
-        y += int(6 * scale)
-        for line in wrap_text(d, title_hi, f_hi, int(w - 180 * scale)):
-            draw_text_with_shadow(d, (90 * scale, y), line, f_hi, (*accent_rgb, int(255 * head_prog)))
-            y += int(68 * scale)
-
-    # Center 2x-supersampled 3D/vector animation with subtle zoom-in punch
-    zoom = 0.92 + 0.08 * ease_out_cubic(t / 0.45)
-    draw_supersampled_visual(frame, scene.get("visual", "earth_spin"), w // 2, int(h * 0.48), scale * zoom, accent_rgb, ink_rgb, t, duration)
-
-    # Cleo-style HUD brackets & live data callout
-    draw_hud_overlay(d, w, h, scale, accent_rgb, t, duration, scene, f_badge, f_stat)
-
-    # Frosted dark glass card for body text
-    body_prog = ease_out_cubic((t - 0.18) / 0.50) * scene_alpha
-    body_slide = (1.0 - ease_out_cubic((t - 0.18) / 0.50)) * 28 * scale
-    card_top = int(h * 0.655 + body_slide)
-    card_bot = int(h - 170 * scale)
-    d.rounded_rectangle(
-        (64 * scale, card_top, w - 64 * scale, card_bot),
-        radius=int(30 * scale),
-        fill=(10, 16, 32, int(195 * body_prog)),
-        outline=(148, 163, 184, int(70 * body_prog)),
-        width=max(2, int(2 * scale)),
-    )
-
-    ty = card_top + int(34 * scale)
     body_en = scene.get("body_en", "")
     body_hi = scene.get("body_hi", "")
-    if language in ("en", "bilingual"):
-        for line in wrap_text(d, body_en, f_body_en, int(w - 196 * scale)):
-            draw_text_with_shadow(d, (98 * scale, ty), line, f_body_en, (241, 245, 249, int(255 * body_prog)), 2)
-            ty += int(54 * scale)
-        ty += int(18 * scale)
-    if language in ("hi", "bilingual"):
-        for line in wrap_text(d, body_hi, f_body_hi, int(w - 196 * scale)):
-            draw_text_with_shadow(d, (98 * scale, ty), line, f_body_hi, (186, 230, 253, int(255 * body_prog)), 2)
-            ty += int(50 * scale)
+    zoom = 0.92 + 0.08 * ease_out_cubic(t / 0.45)
 
-    # Footer + glowing progress bar
-    d.text((90 * scale, h - 135 * scale), "LEARN • THINK • DISCOVER", font=f_footer, fill=(148, 163, 184, 190))
+    if layout == "big_stat":
+        # Big Impact Stat layout: huge Feroza metric hero + compact visual + sleek bottom strip
+        draw_supersampled_visual(frame, scene.get("visual", "growth_chart"), int(w * 0.5), int(h * 0.40), scale * 0.78 * zoom, accent_rgb, ink_rgb, t, duration)
+        stat_val = scene.get("stat_value") or (f"{scene.get('stat_target', '')}{scene.get('stat_suffix', '')}" if scene.get("stat_target") is not None else "")
+        stat_lbl = scene.get("stat_label", "")
+        if stat_val:
+            f_big = load_font(find_font(project, False, True), int(104 * scale))
+            sb = d.textbbox((0, 0), str(stat_val), font=f_big)
+            sx = (w - (sb[2] - sb[0])) / 2
+            draw_text_with_shadow(d, (sx, int(235 * scale + head_slide)), str(stat_val), f_big, (*accent_rgb, int(255 * head_prog)), 4)
+        if stat_lbl:
+            lb = d.textbbox((0, 0), stat_lbl, font=f_badge)
+            d.text(((w - (lb[2] - lb[0])) / 2, int(200 * scale + head_slide)), stat_lbl, font=f_badge, fill=(*sec_rgb, int(235 * head_prog)))
+
+        card_top = int(h * 0.60 + body_slide)
+        card_bot = int(h - 170 * scale)
+        d.rounded_rectangle((64 * scale, card_top, w - 64 * scale, card_bot), radius=int(30 * scale), fill=(10, 16, 32, int(205 * body_prog)), outline=(*accent_rgb, int(130 * body_prog)), width=max(2, int(2.5 * scale)))
+        ty = card_top + int(32 * scale)
+        if language in ("en", "bilingual") and title_en:
+            for line in wrap_text(d, title_en, f_en, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_en, (*ink_rgb, int(255 * body_prog)), 2)
+                ty += int(72 * scale)
+        if language in ("en", "bilingual") and body_en:
+            for line in wrap_text(d, body_en, f_body_en, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_en, (226, 232, 240, int(255 * body_prog)), 2)
+                ty += int(52 * scale)
+            ty += int(14 * scale)
+        if language in ("hi", "bilingual") and body_hi:
+            for line in wrap_text(d, body_hi, f_body_hi, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_hi, (*accent_rgb, int(255 * body_prog)), 2)
+                ty += int(48 * scale)
+
+    elif layout == "quote_focus":
+        # Thought / Editorial layout: large centered Feroza-bordered quote card + subtle top visual
+        draw_supersampled_visual(frame, scene.get("visual", "ai_brain"), int(w * 0.5), int(h * 0.28), scale * 0.58 * zoom, accent_rgb, ink_rgb, t, duration)
+        card_top = int(h * 0.42 + head_slide)
+        card_bot = int(h - 180 * scale)
+        d.rounded_rectangle((64 * scale, card_top, w - 64 * scale, card_bot), radius=int(34 * scale), fill=(10, 16, 32, int(215 * scene_alpha)), outline=(*accent_rgb, int(185 * scene_alpha)), width=max(3, int(3.5 * scale)))
+        # Feroza accent bar on left edge of quote card
+        d.rounded_rectangle((84 * scale, card_top + 36 * scale, 96 * scale, card_bot - 36 * scale), radius=6, fill=(*accent_rgb, int(245 * scene_alpha)))
+        ty = card_top + int(42 * scale)
+        if language in ("en", "bilingual"):
+            for line in wrap_text(d, title_en, f_en, int(w - 220 * scale)):
+                draw_text_with_shadow(d, (124 * scale, ty), line, f_en, (*ink_rgb, int(255 * head_prog)), 2)
+                ty += int(72 * scale)
+            ty += int(12 * scale)
+            for line in wrap_text(d, body_en, f_body_en, int(w - 220 * scale)):
+                draw_text_with_shadow(d, (124 * scale, ty), line, f_body_en, (226, 232, 240, int(255 * body_prog)), 2)
+                ty += int(54 * scale)
+            ty += int(18 * scale)
+        if language in ("hi", "bilingual"):
+            for line in wrap_text(d, body_hi or title_hi, f_body_hi, int(w - 220 * scale)):
+                draw_text_with_shadow(d, (124 * scale, ty), line, f_body_hi, (*accent_rgb, int(255 * body_prog)), 2)
+                ty += int(50 * scale)
+
+    elif layout == "split_left":
+        # News Desk Split layout: bold left-accented headline top, visual middle-right, crisp bottom card
+        bar_h = int(135 * scale * ease_out_cubic(t / 0.45))
+        d.rounded_rectangle((74 * scale, 185 * scale, 86 * scale, 185 * scale + max(10, bar_h)), radius=6, fill=(*sec_rgb, int(250 * scene_alpha)))
+        y = int(185 * scale + head_slide)
+        if language in ("en", "bilingual"):
+            for line in wrap_text(d, title_en, f_en, int(w - 200 * scale)):
+                draw_text_with_shadow(d, (112 * scale, y), line, f_en, (*ink_rgb, int(255 * head_prog)))
+                y += int(76 * scale)
+        if language in ("hi", "bilingual"):
+            y += int(6 * scale)
+            for line in wrap_text(d, title_hi, f_hi, int(w - 200 * scale)):
+                draw_text_with_shadow(d, (112 * scale, y), line, f_hi, (*accent_rgb, int(255 * head_prog)))
+                y += int(68 * scale)
+
+        draw_supersampled_visual(frame, scene.get("visual", "data_network"), int(w * 0.56), int(h * 0.48), scale * 0.92 * zoom, accent_rgb, ink_rgb, t, duration)
+        draw_hud_overlay(d, w, h, scale, accent_rgb, t, duration, scene, f_badge, f_stat)
+
+        card_top = int(h * 0.655 + body_slide)
+        card_bot = int(h - 170 * scale)
+        d.rounded_rectangle((64 * scale, card_top, w - 64 * scale, card_bot), radius=int(30 * scale), fill=(10, 16, 32, int(200 * body_prog)), outline=(*accent_rgb, int(110 * body_prog)), width=max(2, int(2 * scale)))
+        ty = card_top + int(34 * scale)
+        if language in ("en", "bilingual"):
+            for line in wrap_text(d, body_en, f_body_en, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_en, (241, 245, 249, int(255 * body_prog)), 2)
+                ty += int(54 * scale)
+            ty += int(18 * scale)
+        if language in ("hi", "bilingual"):
+            for line in wrap_text(d, body_hi, f_body_hi, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_hi, (*accent_rgb, int(255 * body_prog)), 2)
+                ty += int(50 * scale)
+
+    else:
+        # Classic hero_center layout
+        y = int(185 * scale + head_slide)
+        if language in ("en", "bilingual"):
+            for line in wrap_text(d, title_en, f_en, int(w - 180 * scale)):
+                draw_text_with_shadow(d, (90 * scale, y), line, f_en, (*ink_rgb, int(255 * head_prog)))
+                y += int(76 * scale)
+        if language in ("hi", "bilingual"):
+            y += int(6 * scale)
+            for line in wrap_text(d, title_hi, f_hi, int(w - 180 * scale)):
+                draw_text_with_shadow(d, (90 * scale, y), line, f_hi, (*accent_rgb, int(255 * head_prog)))
+                y += int(68 * scale)
+
+        draw_supersampled_visual(frame, scene.get("visual", "earth_spin"), w // 2, int(h * 0.48), scale * zoom, accent_rgb, ink_rgb, t, duration)
+        draw_hud_overlay(d, w, h, scale, accent_rgb, t, duration, scene, f_badge, f_stat)
+
+        card_top = int(h * 0.655 + body_slide)
+        card_bot = int(h - 170 * scale)
+        d.rounded_rectangle((64 * scale, card_top, w - 64 * scale, card_bot), radius=int(30 * scale), fill=(10, 16, 32, int(195 * body_prog)), outline=(*accent_rgb, int(90 * body_prog)), width=max(2, int(2 * scale)))
+        ty = card_top + int(34 * scale)
+        if language in ("en", "bilingual"):
+            for line in wrap_text(d, body_en, f_body_en, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_en, (241, 245, 249, int(255 * body_prog)), 2)
+                ty += int(54 * scale)
+            ty += int(18 * scale)
+        if language in ("hi", "bilingual"):
+            for line in wrap_text(d, body_hi, f_body_hi, int(w - 196 * scale)):
+                draw_text_with_shadow(d, (98 * scale, ty), line, f_body_hi, (*accent_rgb, int(255 * body_prog)), 2)
+                ty += int(50 * scale)
+
+    # Feroza signature footer + glowing progress bar
+    d.text((90 * scale, h - 135 * scale), "NIRMAL • LEARN • THINK • EVOLVE", font=f_footer, fill=(*accent_rgb, 210))
     d.rounded_rectangle((90 * scale, h - 88 * scale, w - 90 * scale, h - 76 * scale), radius=6, fill=(30, 41, 59, 220))
     fill_w = max(16 * scale, (w - 180 * scale) * global_progress)
     d.rounded_rectangle((90 * scale, h - 88 * scale, 90 * scale + fill_w, h - 76 * scale), radius=6, fill=(*accent_rgb, 255))
@@ -629,8 +725,7 @@ def render(data, output, language, sync_audio=False):
     fps = int(project.get("fps", 30))
     scale = w / 1080.0
 
-    bg_rgb = hex_to_rgb(project.get("background", "#070B19"))
-    accent_rgb = hex_to_rgb(project.get("accent", "#38BDF8"))
+    bg_rgb, _, accent_rgb, _ = resolve_palette(project)
     backdrop = build_space_backdrop(w, h, bg_rgb, accent_rgb)
 
     rng = np.random.default_rng(42)
