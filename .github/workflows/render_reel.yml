@@ -16,7 +16,12 @@ on:
         required: true
         type: string
       json_file_id:
-        description: "Telegram file_id of the uploaded Reel JSON (optional if json_path is set)"
+        description: "Telegram file_id of the uploaded Reel JSON (optional)"
+        required: false
+        default: ""
+        type: string
+      json_b64:
+        description: "Base64-encoded Reel JSON pasted directly in Telegram (optional)"
         required: false
         default: ""
         type: string
@@ -70,6 +75,7 @@ jobs:
             --mode "${{ inputs.mode }}" \
             --chat-id "${{ inputs.chat_id }}" \
             --json-file-id "${{ inputs.json_file_id }}" \
+            --json-b64 "${{ inputs.json_b64 }}" \
             --json-path "${{ inputs.json_path }}" \
             --voice-file-ids '${{ inputs.voice_file_ids }}' \
             --language "${{ inputs.language }}"

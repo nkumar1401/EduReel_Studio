@@ -10,7 +10,8 @@ export interface Env {
 }
 
 interface ReelSession {
-  jsonFileId: string;
+  jsonFileId?: string;
+  jsonB64?: string;
   title: string;
   sceneCount: number;
   voiceFileIds: string[];
@@ -48,9 +49,16 @@ async function fetchTelegramJson(env: Env, fileId: string): Promise<{ title: str
   };
 }
 
+function toBase64Utf8(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
 async function dispatchGitHubRender(
   env: Env,
-  inputs: { mode: "preview" | "final"; chat_id: string; json_file_id: string; voice_file_ids?: string }
+  inputs: { mode: "preview" | "final"; chat_id: string; json_file_id?: string; json_b64?: string; voice_file_ids?: string }
 ): Promise<void> {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.GITHUB_WORKFLOW_FILE}/dispatches`;
   const res = await fetch(url, {
@@ -66,7 +74,8 @@ async function dispatchGitHubRender(
       inputs: {
         mode: inputs.mode,
         chat_id: inputs.chat_id,
-        json_file_id: inputs.json_file_id,
+        json_file_id: inputs.json_file_id ?? "",
+        json_b64: inputs.json_b64 ?? "",
         voice_file_ids: inputs.voice_file_ids ?? "[]",
       },
     }),
@@ -114,6 +123,41 @@ export default {
       if (text === "/reset") {
         await env.STATE.delete(stateKey);
         await sendTelegramMessage(env, chatId, "🔄 Session cleared. Send a new .json file anytime!");
+        return new Response("OK");
+      }
+
+      if (text.startsWith("{")) {
+        let reel: { project?: { title?: string }; scenes?: unknown[] };
+        try {
+          reel = JSON.parse(text);
+        } catch {
+          await sendTelegramMessage(env, chatId, "⚠️ Invalid JSON pasted. Please check the JSON format and try again.");
+          return new Response("OK");
+        }
+        const sceneCount = Array.isArray(reel.scenes) ? reel.scenes.length : 0;
+        if (sceneCount === 0) {
+          await sendTelegramMessage(env, chatId, "⚠️ That JSON has no scenes.");
+          return new Response("OK");
+        }
+        const title = reel.project?.title ?? "EduReel";
+        const jsonB64 = toBase64Utf8(text);
+        const session: ReelSession = {
+          jsonB64,
+          title,
+          sceneCount,
+          voiceFileIds: [],
+        };
+        await env.STATE.put(stateKey, JSON.stringify(session));
+        await dispatchGitHubRender(env, {
+          mode: "preview",
+          chat_id: String(chatId),
+          json_b64: jsonB64,
+        });
+        await sendTelegramMessage(
+          env,
+          chatId,
+          `🚀 Rendering Silent Preview for "${title}" (${sceneCount} scenes)... You'll receive the MP4 here in ~1-2 minutes.`
+        );
         return new Response("OK");
       }
 
@@ -165,6 +209,7 @@ export default {
             mode: "final",
             chat_id: String(chatId),
             json_file_id: session.jsonFileId,
+            json_b64: session.jsonB64,
             voice_file_ids: JSON.stringify(session.voiceFileIds),
           });
           console.log(JSON.stringify({ event: "final_dispatched", chatId, title: session.title, voices: count }));
@@ -194,6 +239,7 @@ export default {
           mode: "final",
           chat_id: String(chatId),
           json_file_id: session.jsonFileId,
+          json_b64: session.jsonB64,
           voice_file_ids: JSON.stringify(session.voiceFileIds),
         });
         await sendTelegramMessage(env, chatId, "🚀 Rendering Final Synced Reel with your current voiceovers...");

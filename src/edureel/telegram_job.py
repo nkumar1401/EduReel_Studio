@@ -1,4 +1,5 @@
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -92,6 +93,7 @@ def main():
     parser.add_argument("--mode", choices=["preview", "final"], required=True)
     parser.add_argument("--chat-id", required=True)
     parser.add_argument("--json-file-id", default="")
+    parser.add_argument("--json-b64", default="")
     parser.add_argument("--json-path", default="content/earth_rotation.json")
     parser.add_argument("--voice-file-ids", default="[]")
     parser.add_argument("--language", choices=["en", "hi", "bilingual"], default="bilingual")
@@ -101,7 +103,10 @@ def main():
     work_dir = ROOT / "output" / "cloud_job"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.json_file_id:
+    if args.json_b64:
+        input_json = work_dir / "reel.json"
+        input_json.write_bytes(base64.b64decode(args.json_b64))
+    elif args.json_file_id:
         input_json = work_dir / "reel.json"
         tg_download_file(token, args.json_file_id, input_json)
     else:
