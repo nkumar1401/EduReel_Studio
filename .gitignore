@@ -7,4 +7,5 @@ worker/node_modules/
 worker/.wrangler/
 remotion/node_modules/
 remotion/.remotion/
+remotion/public/broll/
 .DS_Store

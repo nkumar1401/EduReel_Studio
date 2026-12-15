@@ -154,6 +154,7 @@ def main():
     parser.add_argument("--json-b64", default="")
     parser.add_argument("--json-path", default="content/earth_rotation.json")
     parser.add_argument("--voice-file-ids", default="[]")
+    parser.add_argument("--broll-file-ids", default="[]")
     parser.add_argument("--language", choices=["en", "hi", "bilingual"], default="bilingual")
     args = parser.parse_args()
 
@@ -176,6 +177,18 @@ def main():
     data["project"].setdefault("width", 2160)
     data["project"].setdefault("height", 3840)
     title = data["project"].get("title", "EduReel")
+
+    # Download optional Google Flow B-roll MP4 clips into remotion/public/broll/
+    broll_ids = json.loads(args.broll_file_ids)
+    if broll_ids:
+        broll_dir = ROOT / "remotion" / "public" / "broll"
+        broll_dir.mkdir(parents=True, exist_ok=True)
+        for i, fid in enumerate(broll_ids):
+            if i >= len(data["scenes"]) or not fid:
+                continue
+            dest = broll_dir / f"broll_{i + 1:02d}.mp4"
+            tg_download_file(token, fid, dest)
+            data["scenes"][i]["broll_video"] = f"broll/broll_{i + 1:02d}.mp4"
 
     if args.mode == "final":
         voice_ids = json.loads(args.voice_file_ids)

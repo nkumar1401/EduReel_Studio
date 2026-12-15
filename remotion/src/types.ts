@@ -32,6 +32,7 @@ export interface ReelScene {
   stat_value?: string;
   stat_target?: number;
   stat_suffix?: string;
+  broll_video?: string;
   audio_file?: string;
 }
 

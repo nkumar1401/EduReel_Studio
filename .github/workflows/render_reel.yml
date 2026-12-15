@@ -35,6 +35,11 @@ on:
         required: false
         default: "[]"
         type: string
+      broll_file_ids:
+        description: "JSON array of Telegram video file_ids (Google Flow B-roll clips)"
+        required: false
+        default: "[]"
+        type: string
       language:
         description: "Render language"
         required: false
@@ -84,4 +89,5 @@ jobs:
             --json-b64 "${{ inputs.json_b64 }}" \
             --json-path "${{ inputs.json_path }}" \
             --voice-file-ids '${{ inputs.voice_file_ids }}' \
+            --broll-file-ids '${{ inputs.broll_file_ids }}' \
             --language "${{ inputs.language }}"

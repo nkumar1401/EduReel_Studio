@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ReelData, ReelScene, THEME_PALETTES, ThemeName } from "./types";
 import { SceneVisual } from "./Visuals";
 
@@ -106,6 +106,22 @@ const SceneView: React.FC<{
         opacity: exitOpacity,
       }}
     >
+      {/* Optional Google Flow B-roll background clip */}
+      {scene.broll_video && (
+        <AbsoluteFill style={{ opacity: 0.52 }}>
+          <OffthreadVideo
+            src={staticFile(scene.broll_video)}
+            muted
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          <AbsoluteFill
+            style={{
+              background: `linear-gradient(180deg, ${palette.bg2}CC 0%, rgba(5,11,20,0.35) 45%, ${palette.bg2}E6 100%)`,
+            }}
+          />
+        </AbsoluteFill>
+      )}
+
       {/* Subtle blueprint grid tailored to theme */}
       <AbsoluteFill
         style={{

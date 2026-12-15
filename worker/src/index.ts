@@ -15,6 +15,7 @@ interface ReelSession {
   title: string;
   sceneCount: number;
   voiceFileIds: string[];
+  brollFileIds?: string[];
 }
 
 interface TelegramUpdate {
@@ -22,6 +23,7 @@ interface TelegramUpdate {
     chat: { id: number };
     text?: string;
     document?: { file_id: string; file_name?: string };
+    video?: { file_id: string; duration?: number };
     voice?: { file_id: string; duration?: number };
     audio?: { file_id: string; duration?: number };
   };
@@ -69,7 +71,7 @@ function toBase64Utf8(str: string): string {
 
 async function dispatchGitHubRender(
   env: Env,
-  inputs: { mode: "preview" | "final"; chat_id: string; json_file_id?: string; json_b64?: string; voice_file_ids?: string }
+  inputs: { mode: "preview" | "final"; chat_id: string; json_file_id?: string; json_b64?: string; voice_file_ids?: string; broll_file_ids?: string }
 ): Promise<void> {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.GITHUB_WORKFLOW_FILE}/dispatches`;
   const res = await fetch(url, {
@@ -88,6 +90,7 @@ async function dispatchGitHubRender(
         json_file_id: inputs.json_file_id ?? "",
         json_b64: inputs.json_b64 ?? "",
         voice_file_ids: inputs.voice_file_ids ?? "[]",
+        broll_file_ids: inputs.broll_file_ids ?? "[]",
       },
     }),
   });
@@ -126,8 +129,26 @@ export default {
         await sendTelegramMessage(
           env,
           chatId,
-          "🎬 EduReel Studio Mobile Bridge\n\n1️⃣ Send a Reel .json file to render your Silent Preview.\n2️⃣ Reply with one voice note per scene.\n3️⃣ Receive your Final Synced Reel MP4 right here!\n\nCommands: /render (build early) | /reset (clear session)"
+          "🎬 EduReel Studio 4K Mobile Bridge\n\n1️⃣ Paste JSON (or send a .json file) to render your 4K Silent Preview.\n2️⃣ (Optional) Send Google Flow MP4 clips, then /preview to composite them behind your HUD.\n3️⃣ Reply with one voice note per scene.\n4️⃣ Receive your 4K Final Synced Reel!\n\nCommands: /preview | /render | /reset"
         );
+        return new Response("OK");
+      }
+
+      if (text === "/preview") {
+        const raw = await env.STATE.get(stateKey);
+        if (!raw) {
+          await sendTelegramMessage(env, chatId, "⚠️ No active Reel session. Paste your JSON first!");
+          return new Response("OK");
+        }
+        const session = JSON.parse(raw) as ReelSession;
+        await dispatchGitHubRender(env, {
+          mode: "preview",
+          chat_id: String(chatId),
+          json_file_id: session.jsonFileId,
+          json_b64: session.jsonB64,
+          broll_file_ids: JSON.stringify(session.brollFileIds ?? []),
+        });
+        await sendTelegramMessage(env, chatId, `🎬 Re-rendering 4K Preview with ${(session.brollFileIds ?? []).length} Flow B-roll clip(s)...`);
         return new Response("OK");
       }
 
@@ -204,6 +225,25 @@ export default {
         return new Response("OK");
       }
 
+      if (msg.video) {
+        const raw = await env.STATE.get(stateKey);
+        if (!raw) {
+          await sendTelegramMessage(env, chatId, "⚠️ No active Reel session. Paste your JSON first, then send Flow B-roll clips!");
+          return new Response("OK");
+        }
+        const session = JSON.parse(raw) as ReelSession;
+        session.brollFileIds = session.brollFileIds ?? [];
+        session.brollFileIds.push(msg.video.file_id);
+        await env.STATE.put(stateKey, JSON.stringify(session));
+        const bCount = session.brollFileIds.length;
+        await sendTelegramMessage(
+          env,
+          chatId,
+          `🎞️ Saved Flow B-roll clip ${bCount}/${session.sceneCount}! Send next clip, /preview to render with Flow B-roll, or send voice notes.`
+        );
+        return new Response("OK");
+      }
+
       const voice = msg.voice || msg.audio;
       if (voice) {
         const raw = await env.STATE.get(stateKey);
@@ -223,6 +263,7 @@ export default {
             json_file_id: session.jsonFileId,
             json_b64: session.jsonB64,
             voice_file_ids: JSON.stringify(session.voiceFileIds),
+            broll_file_ids: JSON.stringify(session.brollFileIds ?? []),
           });
           console.log(JSON.stringify({ event: "final_dispatched", chatId, title: session.title, voices: count }));
           await sendTelegramMessage(
@@ -253,6 +294,7 @@ export default {
           json_file_id: session.jsonFileId,
           json_b64: session.jsonB64,
           voice_file_ids: JSON.stringify(session.voiceFileIds),
+          broll_file_ids: JSON.stringify(session.brollFileIds ?? []),
         });
         await sendTelegramMessage(env, chatId, "🚀 Rendering Final Synced Reel with your current voiceovers...");
         return new Response("OK");
