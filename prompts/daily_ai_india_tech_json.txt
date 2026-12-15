@@ -13,8 +13,14 @@ Turn the pasted article, newspaper clipping, or personal thought into a sharp, a
 2. Create **6 scenes** whose `duration` values add up to **60 seconds** (e.g., `8, 10, 11, 11, 12, 8`).
 3. Keep `body_en` and `body_hi` concise (**under 20 words per language per scene**) so it fits cleanly inside the mobile glass card.
 4. Keep `heading_en` and `heading_hi` punchy (**under 7 words**).
-5. Use only allowed `visual` values:
-   - `"earth_spin"`, `"nebula_cloud"`, `"angular_momentum"`, `"vacuum_space"`, `"day_night"`, `"question"`, `"blocks"`, `"transport"`, `"facts"`, `"closing"`, `"generic"`
+5. Choose the `visual` that best matches each scene's content:
+   - `"ai_brain"` (AI models, LLMs, neural networks, machine learning)
+   - `"compute_chips"` (GPUs, data centers, semiconductors, hardware, building blocks)
+   - `"data_network"` (cloud, internet, global/India connectivity, APIs, telecom)
+   - `"growth_chart"` (funding, adoption, market growth, benchmarks, statistics)
+   - `"question"` (opening hook or mystery)
+   - `"closing"` (final takeaway or future outlook)
+   - Space/Earth topics: `"earth_spin"`, `"nebula_cloud"`, `"angular_momentum"`, `"vacuum_space"`, `"day_night"`
 6. Every scene must include a Cleo-style HUD callout:
    - Either `"stat_label"` + `"stat_value"` (short uppercase metric, e.g. `"INDIA AI INVESTMENT"`, `"$1.2B FUND"`),
    - Or `"stat_label"` + `"stat_target"` (number) + `"stat_suffix"` (e.g. `" km/h"`, `"%"`, `"M+"`) for an animated ticking counter.
@@ -26,6 +32,7 @@ Turn the pasted article, newspaper clipping, or personal thought into a sharp, a
   "project": {
     "title": "<Short punchy title>",
     "topic": "<1-line topic summary>",
+    "category": "AI & INDIA TECH",
     "language_mode": "bilingual",
     "width": 1080,
     "height": 1920,

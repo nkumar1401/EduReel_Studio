@@ -307,10 +307,113 @@ def draw_supersampled_visual(canvas, visual, cx, cy, scale, accent_rgb, ink_rgb,
         earth = render_3d_earth(int(365 * scale * ss), t * 1.4, light_dir=(-0.95, -0.08, 0.25), show_night_lights=True)
         ov.alpha_composite(earth, (int(sc + 65 * scale * ss - earth.width / 2), int(sc - earth.height / 2)))
 
+    elif visual == "ai_brain":
+        # 3-layer animated neural network with pulsing signal packets
+        layers = [
+            [(sc - 170 * scale * ss, sc + (i - 1) * 105 * scale * ss) for i in range(3)],
+            [(sc, sc + (i - 1.5) * 85 * scale * ss) for i in range(4)],
+            [(sc + 170 * scale * ss, sc + (i - 1) * 105 * scale * ss) for i in range(3)],
+        ]
+        for l_idx in range(len(layers) - 1):
+            for idx_a, (x1, y1) in enumerate(layers[l_idx]):
+                for idx_b, (x2, y2) in enumerate(layers[l_idx + 1]):
+                    d.line((x1, y1, x2, y2), fill=(56, 189, 248, 70), width=int(2.5 * scale * ss))
+                    # Traveling signal pulse
+                    p = (t * 1.3 + (idx_a * 0.27 + idx_b * 0.19 + l_idx * 0.5)) % 1.0
+                    px = x1 + (x2 - x1) * p
+                    py = y1 + (y2 - y1) * p
+                    pr = 4.5 * scale * ss
+                    d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=(250, 204, 21, 220))
+        for layer in layers:
+            for nx, ny in layer:
+                nr = 16 * scale * ss
+                d.ellipse((nx - nr * 1.4, ny - nr * 1.4, nx + nr * 1.4, ny + nr * 1.4), fill=(56, 189, 248, 55))
+                d.ellipse((nx - nr, ny - nr, nx + nr, ny + nr), fill=(15, 23, 42, 255), outline=(56, 189, 248, 240), width=int(3.5 * scale * ss))
+
+    elif visual in ("compute_chips", "blocks"):
+        # Glowing AI GPU/processor chip with animated circuit traces
+        cw = 165 * scale * ss
+        for idx in range(4):
+            ang = idx * (math.pi / 2)
+            for offset in (-45, 0, 45):
+                ox = math.cos(ang) * cw * 0.65 - math.sin(ang) * offset * scale * ss
+                oy = math.sin(ang) * cw * 0.65 + math.cos(ang) * offset * scale * ss
+                ex = ox + math.cos(ang) * 95 * scale * ss
+                ey = oy + math.sin(ang) * 95 * scale * ss
+                d.line((sc + ox, sc + oy, sc + ex, sc + ey), fill=(56, 189, 248, 120), width=int(3.5 * scale * ss))
+                p = (t * 1.6 + idx * 0.25 + abs(offset) * 0.01) % 1.0
+                px = sc + ox + (ex - ox) * p
+                py = sc + oy + (ey - oy) * p
+                pr = 5 * scale * ss
+                d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=(250, 204, 21, 240))
+        # Outer chip package & pulsing inner die
+        d.rounded_rectangle((sc - cw * 0.65, sc - cw * 0.65, sc + cw * 0.65, sc + cw * 0.65), radius=int(18 * scale * ss), fill=(15, 23, 42, 245), outline=(56, 189, 248, 235), width=int(4.5 * scale * ss))
+        pulse = 0.36 + 0.05 * math.sin(t * 3.5)
+        d.rounded_rectangle((sc - cw * pulse, sc - cw * pulse, sc + cw * pulse, sc + cw * pulse), radius=int(10 * scale * ss), fill=(56, 189, 248, 90), outline=(250, 204, 21, 230), width=int(3.5 * scale * ss))
+
+    elif visual in ("data_network", "transport"):
+        # Animated hub-and-spoke network with orbiting data packets
+        hubs = [(sc, sc)] + [
+            (sc + math.cos(i * math.pi / 3 + t * 0.15) * 185 * scale * ss,
+             sc + math.sin(i * math.pi / 3 + t * 0.15) * 155 * scale * ss)
+            for i in range(6)
+        ]
+        for i in range(1, len(hubs)):
+            hx, hy = hubs[i]
+            d.line((sc, sc, hx, hy), fill=(56, 189, 248, 110), width=int(3 * scale * ss))
+            p = (t * 1.1 + i * 0.17) % 1.0
+            px = sc + (hx - sc) * p
+            py = sc + (hy - sc) * p
+            pr = 6 * scale * ss
+            d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=(250, 204, 21, 245))
+            nr = 18 * scale * ss
+            d.ellipse((hx - nr, hy - nr, hx + nr, hy + nr), fill=(15, 23, 42, 250), outline=(56, 189, 248, 220), width=int(3.5 * scale * ss))
+        cr = 34 * scale * ss
+        d.ellipse((sc - cr * 1.4, sc - cr * 1.4, sc + cr * 1.4, sc + cr * 1.4), fill=(56, 189, 248, 70))
+        d.ellipse((sc - cr, sc - cr, sc + cr, sc + cr), fill=(56, 189, 248, 255), outline=(255, 255, 255, 220), width=int(3 * scale * ss))
+
+    elif visual in ("growth_chart", "facts"):
+        # Animated rising bar & trendline chart
+        bars = [0.32, 0.48, 0.62, 0.78, 0.95]
+        prog = ease_out_cubic(t / 1.2)
+        base_y = sc + 145 * scale * ss
+        pts = []
+        for i, bh in enumerate(bars):
+            bx = sc - 160 * scale * ss + i * 80 * scale * ss
+            h_px = bh * 250 * scale * ss * prog
+            col = (250, 204, 21, 220) if i == len(bars) - 1 else (56, 189, 248, 190)
+            d.rounded_rectangle((bx - 22 * scale * ss, base_y - h_px, bx + 22 * scale * ss, base_y), radius=int(6 * scale * ss), fill=col)
+            pts.append((bx, base_y - h_px - 18 * scale * ss))
+        d.line(pts, fill=(255, 255, 255, 220), width=int(4 * scale * ss))
+        for px, py in pts:
+            pr = 7 * scale * ss
+            d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=(250, 204, 21, 255))
+
+    elif visual == "question":
+        # Rotating HUD rings + glowing question mark
+        for r_base, spd in ((145, 1.2), (185, -0.8)):
+            rr = r_base * scale * ss
+            a0 = int((t * spd * 60) % 360)
+            d.arc((sc - rr, sc - rr, sc + rr, sc + rr), start=a0, end=a0 + 230, fill=(56, 189, 248, 180), width=int(4.5 * scale * ss))
+        qf = load_font(find_font({}, False, True), int(155 * scale * ss))
+        d.text((sc - 40 * scale * ss, sc - 98 * scale * ss), "?", fill=(250, 204, 21, 245), font=qf)
+
+    elif visual == "closing":
+        # Expanding success rings + crisp checkmark
+        for ring in range(2):
+            p = (t * 0.6 + ring * 0.5) % 1.0
+            rr = (105 + 95 * p) * scale * ss
+            d.ellipse((sc - rr, sc - rr, sc + rr, sc + rr), outline=(56, 189, 248, int(180 * (1.0 - p))), width=int(3.5 * scale * ss))
+        r = 105 * scale * ss
+        d.ellipse((sc - r, sc - r, sc + r, sc + r), fill=(15, 23, 42, 230), outline=(56, 189, 248, 240), width=int(5 * scale * ss))
+        d.line((sc - 45 * scale * ss, sc + 4 * scale * ss, sc - 10 * scale * ss, sc + 40 * scale * ss, sc + 55 * scale * ss, sc - 38 * scale * ss), fill=(250, 204, 21, 255), width=int(10 * scale * ss))
+
     else:
-        # Fallback clean glowing badge
-        r = (95 + math.sin(t * 2.5) * 6) * scale * ss
-        d.ellipse((sc - r, sc - r, sc + r, sc + r), outline=(*accent_rgb, 220), width=int(8 * scale * ss))
+        # Clean animated concentric radar fallback
+        for idx, rr in enumerate((85, 135, 185)):
+            a0 = int((t * (45 + idx * 25)) % 360)
+            r_px = rr * scale * ss
+            d.arc((sc - r_px, sc - r_px, sc + r_px, sc + r_px), start=a0, end=a0 + 210, fill=(*accent_rgb, 180), width=int(4 * scale * ss))
 
     downsampled = ov.resize((box, box), Image.Resampling.BILINEAR)
     canvas.alpha_composite(downsampled, (int(cx - box / 2), int(cy - box / 2)))
@@ -406,8 +509,9 @@ def render_frame(scene, idx, total_scenes, project, language, t, duration, globa
 
     f_en, f_hi, f_body_en, f_body_hi, f_badge, f_footer, f_stat = fonts
 
-    # Top scene pill badge
-    pill_text = f"SCENE {idx + 1:02d} / {total_scenes:02d}  •  SPACE SCIENCE"
+    # Top scene pill badge (dynamic category)
+    category = str(scene.get("category") or project.get("category") or "TECH & SCIENCE").upper()
+    pill_text = f"SCENE {idx + 1:02d} / {total_scenes:02d}  •  {category}"
     pb = d.textbbox((0, 0), pill_text, font=f_badge)
     pw = (pb[2] - pb[0]) + 48 * scale
     d.rounded_rectangle(
